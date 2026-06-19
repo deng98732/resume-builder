@@ -1,0 +1,174 @@
+{
+  "version": "2.7.5",
+  "generated": "2026-05-26T10:50:00.000Z",
+  "projectName": "resume-builder",
+  "projectRoot": "/home/deng1/projects/resume-builder",
+  "language": "zh",
+  "summary": "智能简历生成器 — 一个单文件 Web 应用，支持 5 种简历模板和 AI 润色功能。Python (aiohttp) 后端提供静态文件服务和 DeepSeek API 代理。",
+  "architecture": {
+    "style": "Client-Server",
+    "layers": [
+      {"name": "前端 (SPA)", "description": "Vanilla JS 单页应用，5 种 CSS 模板，实时预览"},
+      {"name": "后端 (API)", "description": "Python aiohttp 服务器，静态文件 + /polish API"},
+      {"name": "AI 服务", "description": "DeepSeek API (deepseek-chat)，4 种润色风格"}
+    ],
+    "dataFlow": "用户填表 → 前端渲染预览 → 点击✨ → POST /polish → 后端调 DeepSeek API → 返回润色文本 → 更新预览 → 可导出 PDF"
+  },
+  "nodes": [
+    {
+      "id": "server.py",
+      "type": "file",
+      "label": "server.py",
+      "path": "server.py",
+      "language": "Python",
+      "summary": "aiohttp Web 服务器，提供静态文件服务 + AI 润色 API 代理",
+      "lines": 117,
+      "tags": ["backend", "api", "server"]
+    },
+    {
+      "id": "index.html",
+      "type": "file",
+      "label": "index.html",
+      "path": "index.html",
+      "language": "HTML/CSS/JS",
+      "summary": "单文件前端应用，包含 5 种简历模板、表单编辑、实时预览和 PDF 导出",
+      "lines": 739,
+      "tags": ["frontend", "ui", "templates"]
+    },
+    {
+      "id": "server.py:static_handler",
+      "type": "function",
+      "label": "static_handler()",
+      "parentId": "server.py",
+      "language": "Python",
+      "summary": "安全静态文件处理器，含路径穿越防护 (relative_to 检查)",
+      "tags": ["http", "security", "static"]
+    },
+    {
+      "id": "server.py:polish_handler",
+      "type": "function",
+      "label": "polish_handler()",
+      "parentId": "server.py",
+      "language": "Python",
+      "summary": "AI 润色 API — 接收文本+风格，调 DeepSeek API，清理 AI 前缀后缀后返回",
+      "tags": ["api", "ai", "deepseek"]
+    },
+    {
+      "id": "server.py:create_app",
+      "type": "function",
+      "label": "create_app()",
+      "parentId": "server.py",
+      "language": "Python",
+      "summary": "应用工厂函数，注册路由 GET /{path} → static_handler, POST /polish → polish_handler",
+      "tags": ["routing", "factory"]
+    },
+    {
+      "id": "server.py:STYLE_MAP",
+      "type": "variable",
+      "label": "STYLE_MAP",
+      "parentId": "server.py",
+      "language": "Python",
+      "summary": "模板名 → 润色风格映射: standard→professional, tech→professional, creative→creative, bilingual→bilingual, concise→concise",
+      "tags": ["config", "mapping"]
+    },
+    {
+      "id": "index.html:templates",
+      "type": "class",
+      "label": "5 Resume Templates",
+      "parentId": "index.html",
+      "language": "CSS",
+      "summary": "standard (传统双栏), tech (科技极客/终端风), minimal (简约现代), creative (渐变侧栏), bilingual (中英双栏)",
+      "tags": ["css", "template", "design"]
+    },
+    {
+      "id": "index.html:polishField",
+      "type": "function",
+      "label": "polishField()",
+      "parentId": "index.html",
+      "language": "JavaScript",
+      "summary": "前端 AI 润色触发 — 发送 POST /polish，展示加载状态，回填优化结果",
+      "tags": ["ai", "api-call", "ux"]
+    },
+    {
+      "id": "index.html:renderPreview",
+      "type": "function",
+      "label": "renderPreview()",
+      "parentId": "index.html",
+      "language": "JavaScript",
+      "summary": "根据当前表单数据和选中模板，动态渲染简历预览 HTML",
+      "tags": ["rendering", "template-engine"]
+    },
+    {
+      "id": "index.html:exportPDF",
+      "type": "function",
+      "label": "exportPDF()",
+      "parentId": "index.html",
+      "language": "JavaScript",
+      "summary": "调用 window.print() 导出简历为 PDF（利用 @media print CSS）",
+      "tags": ["export", "pdf", "print"]
+    },
+    {
+      "id": "deepseek-api",
+      "type": "external",
+      "label": "DeepSeek API",
+      "language": "REST",
+      "summary": "外部 AI 服务，接收 prompt → 返回润色文本。模型: deepseek-chat, URL: https://api.deepseek.com/v1/chat/completions",
+      "tags": ["external", "ai", "api"]
+    }
+  ],
+  "edges": [
+    {"source": "index.html:polishField", "target": "server.py:polish_handler", "label": "POST /polish", "type": "http"},
+    {"source": "server.py:polish_handler", "target": "deepseek-api", "label": "调用润色 API", "type": "api-call"},
+    {"source": "server.py:polish_handler", "target": "server.py:STYLE_MAP", "label": "读取映射", "type": "data"},
+    {"source": "server.py:create_app", "target": "server.py:static_handler", "label": "注册路由 GET", "type": "routing"},
+    {"source": "server.py:create_app", "target": "server.py:polish_handler", "label": "注册路由 POST", "type": "routing"},
+    {"source": "index.html:renderPreview", "target": "index.html:templates", "label": "选择模板样式", "type": "uses"},
+    {"source": "index.html:polishField", "target": "index.html:renderPreview", "label": "润色完成 → 刷新预览", "type": "callback"},
+    {"source": "index.html:exportPDF", "target": "index.html:templates", "label": "触发打印", "type": "uses"}
+  ],
+  "domains": [
+    {
+      "name": "简历编辑与预览",
+      "description": "用户填写基本信息、教育、经历、技能 → 选择模板 → 实时预览",
+      "nodes": ["index.html", "index.html:renderPreview", "index.html:templates"]
+    },
+    {
+      "name": "AI 润色",
+      "description": "点击 ✨ 按钮 → 发送文本到后端 → 后端调 DeepSeek API → 返回润色结果",
+      "nodes": ["index.html:polishField", "server.py:polish_handler", "server.py:STYLE_MAP", "deepseek-api"]
+    },
+    {
+      "name": "导出",
+      "description": "利用 CSS @media print 和 window.print() 导出为 PDF",
+      "nodes": ["index.html:exportPDF"]
+    },
+    {
+      "name": "安全",
+      "description": "静态文件路径穿越防护 (relative_to 检查)",
+      "nodes": ["server.py:static_handler"]
+    }
+  ],
+  "tours": [
+    {
+      "id": "onboarding",
+      "title": "🚀 新手上路",
+      "steps": [
+        {"node": "index.html", "description": "从 index.html 开始 — 这是整个应用的前端入口，包含所有 UI 和交互逻辑"},
+        {"node": "index.html:templates", "description": "5 种简历模板，每种都是纯 CSS 实现，通过切换 class 来激活不同样式"},
+        {"node": "index.html:renderPreview", "description": "核心渲染函数，读取表单数据 → 应用选中模板的 HTML 结构 → 输出预览"},
+        {"node": "index.html:polishField", "description": "点击 ✨ 按钮触发，发送文本到后端的 /polish API"},
+        {"node": "server.py:polish_handler", "description": "后端接收请求，根据 style 选择 prompt → 调 DeepSeek API → 清理 AI 前缀 → 返回"},
+        {"node": "server.py:create_app", "description": "应用工厂，注册两个路由：GET 静态文件 + POST /polish"}
+      ]
+    },
+    {
+      "id": "add-template",
+      "title": "➕ 如何添加新模板",
+      "steps": [
+        {"node": "index.html:templates", "description": "第〇步：在 CSS 中定义 .tpl-newtemplate 的样式规则"},
+        {"node": "index.html:renderPreview", "description": "第一步：在 renderPreview() 的 switch/if 中增加新模板的 HTML 结构"},
+        {"node": "index.html", "description": "第二步：在模板切换按钮中添加 'newtemplate' 选项"}
+      ]
+    }
+  ]
+}

@@ -1,0 +1,739 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>智能简历生成器</title>
+<style>
+:root {
+  --bg:#1a1a2e; --panel:#16213e; --accent:#0f3460; --text:#e0e0e0;
+  --gold:#e94560; --border:#2a2a4a; --muted:#8892a4;
+}
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:'Segoe UI',system-ui,sans-serif;background:var(--bg);color:var(--text);height:100vh;display:flex;flex-direction:column;overflow:hidden}
+
+/* Layout */
+.app{display:flex;flex:1;overflow:hidden}
+.sidebar{width:340px;min-width:340px;background:var(--panel);border-right:1px solid var(--border);display:flex;flex-direction:column;overflow-y:auto;flex-shrink:0}
+.sidebar-inner{padding:20px;display:flex;flex-direction:column;gap:16px}
+.sidebar-title{font-size:1.3rem;font-weight:700;padding:16px 20px;border-bottom:1px solid var(--border);position:sticky;top:0;background:var(--panel);z-index:2}
+
+/* Form */
+.section-box{background:var(--bg);border:1px solid var(--border);border-radius:10px;padding:14px;display:flex;flex-direction:column;gap:10px}
+.section-header{display:flex;justify-content:space-between;align-items:center}
+.section-header .label{font-size:0.85rem;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:0.5px}
+.label{font-size:0.8rem;color:var(--muted);margin-bottom:2px;display:block}
+.input,.textarea,.select{width:100%;padding:9px 12px;border:1px solid var(--border);border-radius:7px;background:#0d0d1f;color:var(--text);font-size:0.9rem;font-family:inherit;outline:none;transition:border-color .2s}
+.input:focus,.textarea:focus,.select:focus{border-color:var(--gold)}
+.textarea{resize:vertical;min-height:70px}
+.input-row{display:flex;gap:8px}
+.input-row .input{flex:1}
+.btn{padding:8px 16px;border:none;border-radius:7px;font-size:0.85rem;font-weight:600;cursor:pointer;transition:all .2s;white-space:nowrap}
+.btn:active{transform:scale(.97)}
+.btn-accent{background:var(--accent);color:var(--text)}.btn-accent:hover{background:#1a4a8a}
+.btn-gold{background:var(--gold);color:#fff}.btn-gold:hover{background:#d03a50}
+.btn-sm{padding:5px 10px;font-size:0.78rem}
+.btn-outline{background:transparent;border:1px solid var(--border);color:var(--muted)}.btn-outline:hover{background:var(--border);color:var(--text)}
+.btn-polish{background:transparent;border:1px solid var(--gold);color:var(--gold);padding:5px 10px;font-size:0.78rem;flex-shrink:0}.btn-polish:hover{background:var(--gold);color:#fff}
+.btn-danger{background:transparent;border:1px solid #e94560;color:#e94560;font-size:0.78rem;padding:4px 8px}.btn-danger:hover{background:#e94560;color:#fff}
+
+/* Tags */
+.tags-wrap{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}
+.tag{display:inline-flex;align-items:center;gap:4px;background:var(--accent);color:var(--text);padding:4px 10px;border-radius:20px;font-size:0.8rem}
+.tag .tag-x{cursor:pointer;font-weight:700;opacity:.7}.tag .tag-x:hover{opacity:1}
+
+/* Entry cards (education/experience) */
+.entry-card{background:#0d0d1f;border:1px solid var(--border);border-radius:8px;padding:10px;display:flex;flex-direction:column;gap:8px;position:relative}
+.entry-card .remove-entry{position:absolute;top:6px;right:8px}
+
+/* Main area */
+.main{flex:1;display:flex;flex-direction:column;overflow:hidden}
+.preview-header{padding:12px 24px;border-bottom:1px solid var(--border);background:var(--panel);display:flex;align-items:center;gap:12px;flex-shrink:0}
+.preview-header .tabs{display:flex;gap:4px}
+.tab-btn{padding:7px 14px;border:1px solid transparent;border-radius:7px;background:transparent;color:var(--muted);cursor:pointer;font-size:0.82rem;transition:all .2s}
+.tab-btn:hover{color:var(--text);background:var(--bg)}
+.tab-btn.active{background:var(--gold);color:#fff;border-color:var(--gold)}
+.preview{flex:1;padding:24px;overflow-y:auto;display:flex;align-items:flex-start;justify-content:center;background:#1a1a2e}
+
+/* Preview card base */
+.preview-card{width:100%;max-width:900px;min-height:600px;background:#fff;color:#222;border-radius:12px;padding:48px;box-shadow:0 4px 24px rgba(0,0,0,.3);transition:opacity .3s}
+.preview-card.fade-out{opacity:0}
+.preview-card.fade-in{opacity:1}
+
+/* Toolbar */
+.toolbar{padding:12px 24px;background:var(--panel);border-top:1px solid var(--border);display:flex;justify-content:flex-end;gap:10px;flex-shrink:0}
+
+/* === Template 1: Standard (传统双栏) === */
+.tpl-standard{display:flex;gap:32px;padding:40px;font-family:'Georgia',serif}
+.tpl-standard .tpl-main{flex:1.8}
+.tpl-standard .tpl-side{flex:1;border-left:2px solid #333;padding-left:24px}
+.tpl-standard h1{font-size:2rem;color:#1a1a1a;margin-bottom:2px}
+.tpl-standard .tpl-subtitle{font-size:1rem;color:#555;margin-bottom:24px}
+.tpl-standard .tpl-section{margin-bottom:20px}
+.tpl-standard .tpl-section h3{font-size:1rem;color:#1a1a1a;border-bottom:2px solid #333;padding-bottom:4px;margin-bottom:10px;text-transform:uppercase;letter-spacing:1px}
+.tpl-standard .tpl-item{margin-bottom:10px}
+.tpl-standard .tpl-item .tpl-item-header{display:flex;justify-content:space-between;font-weight:600}
+.tpl-standard .tpl-item .tpl-item-sub{color:#555;font-size:0.9rem}
+.tpl-standard .tpl-item p{font-size:0.9rem;color:#444;margin-top:4px}
+.tpl-standard .tpl-contact{font-size:0.88rem;color:#555;line-height:1.8}
+.tpl-standard .tpl-tags{display:flex;flex-wrap:wrap;gap:6px}
+.tpl-standard .tpl-tag{background:#eee;padding:3px 10px;border-radius:3px;font-size:0.82rem;color:#333}
+
+/* === Template 2: Tech (科技极客) === */
+.tpl-tech{background:#0d1117;color:#c9d1d9;padding:40px;font-family:'Courier New',monospace;border:1px solid #30363d;border-radius:8px}
+.tpl-tech h1{font-size:1.8rem;color:#00ff41;margin-bottom:2px}
+.tpl-tech h1::before{content:'> ';color:#58a6ff}
+.tpl-tech .tpl-subtitle{color:#58a6ff;font-size:0.95rem;margin-bottom:20px}
+.tpl-tech .tpl-subtitle::before{content:'$ title: ';color:#8b949e}
+.tpl-tech .tpl-section{margin-bottom:20px}
+.tpl-tech .tpl-section h3{color:#00ff41;font-size:1rem;margin-bottom:10px}
+.tpl-tech .tpl-section h3::before{content:'## ';color:#8b949e}
+.tpl-tech .tpl-item{margin-bottom:10px;padding-left:16px;border-left:2px solid #30363d}
+.tpl-tech .tpl-item .tpl-item-header{color:#58a6ff;font-weight:600}
+.tpl-tech .tpl-item .tpl-item-sub{color:#8b949e;font-size:0.85rem}
+.tpl-tech .tpl-item p{color:#c9d1d9;font-size:0.88rem;margin-top:4px}
+.tpl-tech .tpl-contact{color:#8b949e;font-size:0.85rem}
+.tpl-tech .tpl-tags{display:flex;flex-wrap:wrap;gap:6px}
+.tpl-tech .tpl-tag{background:rgba(0,255,65,.1);color:#00ff41;border:1px solid #00ff41;padding:2px 10px;border-radius:3px;font-size:0.8rem;font-family:'Courier New',monospace}
+.tpl-tech .tpl-summary{color:#8b949e;font-style:italic;margin-bottom:16px}
+.tpl-tech .tpl-summary::before{content:'/* '}.tpl-tech .tpl-summary::after{content:' */'}
+
+/* === Template 3: Minimal (简约现代) === */
+.tpl-minimal{padding:60px;font-family:'Helvetica Neue',Arial,sans-serif}
+.tpl-minimal h1{font-size:2.2rem;font-weight:300;letter-spacing:3px;color:#111;margin-bottom:4px}
+.tpl-minimal .tpl-subtitle{font-size:0.95rem;color:#999;margin-bottom:40px;font-weight:300;letter-spacing:1px}
+.tpl-minimal .tpl-section{margin-bottom:32px}
+.tpl-minimal .tpl-section h3{font-size:0.78rem;color:#999;text-transform:uppercase;letter-spacing:3px;margin-bottom:16px;font-weight:400}
+.tpl-minimal .tpl-item{margin-bottom:16px;padding-bottom:16px;border-bottom:1px solid #eee}
+.tpl-minimal .tpl-item:last-child{border-bottom:none}
+.tpl-minimal .tpl-item-header{font-weight:500;color:#222;display:flex;justify-content:space-between}
+.tpl-minimal .tpl-item-sub{color:#aaa;font-size:0.85rem}
+.tpl-minimal .tpl-item p{color:#666;font-size:0.9rem;line-height:1.6;margin-top:6px}
+.tpl-minimal .tpl-contact{font-size:0.85rem;color:#aaa;margin-bottom:40px}
+.tpl-minimal .tpl-tags{display:flex;flex-wrap:wrap;gap:10px}
+.tpl-minimal .tpl-tag{font-size:0.85rem;color:#666;padding:2px 0}
+
+/* === Template 4: Creative (创意设计) === */
+.tpl-creative{display:flex;padding:0;border-radius:12px;overflow:hidden;min-height:700px}
+.tpl-creative .tpl-sidebar{flex:0 0 220px;background:linear-gradient(180deg,#667eea,#764ba2);color:#fff;padding:40px 24px;display:flex;flex-direction:column;align-items:center;gap:20px}
+.tpl-creative .tpl-avatar{width:100px;height:100px;border-radius:50%;background:rgba(255,255,255,.2);display:flex;align-items:center;justify-content:center;font-size:2.5rem;font-weight:700;color:#fff;border:3px solid rgba(255,255,255,.5)}
+.tpl-creative .tpl-sidebar h3{color:rgba(255,255,255,.9);font-size:0.8rem;text-transform:uppercase;letter-spacing:2px;margin-bottom:8px;border-bottom:1px solid rgba(255,255,255,.3);padding-bottom:4px;width:100%}
+.tpl-creative .tpl-sidebar .tpl-contact{font-size:0.82rem;line-height:2;width:100%}
+.tpl-creative .tpl-sidebar .tpl-tag{background:rgba(255,255,255,.15);padding:3px 10px;border-radius:12px;font-size:0.78rem;margin:2px}
+.tpl-creative .tpl-main{flex:1;padding:40px;background:#fff;color:#333}
+.tpl-creative .tpl-main h1{font-size:1.8rem;color:#667eea;margin-bottom:2px}
+.tpl-creative .tpl-main .tpl-subtitle{color:#764ba2;font-weight:500;margin-bottom:24px}
+.tpl-creative .tpl-main .tpl-section{margin-bottom:20px}
+.tpl-creative .tpl-main .tpl-section h3{color:#667eea;font-size:1rem;padding-bottom:4px;margin-bottom:10px;border-bottom:2px solid #667eea}
+.tpl-creative .tpl-item{margin-bottom:10px}
+.tpl-creative .tpl-item .tpl-item-header{font-weight:600;display:flex;justify-content:space-between}
+.tpl-creative .tpl-item .tpl-item-sub{color:#888;font-size:0.85rem}
+.tpl-creative .tpl-item p{font-size:0.9rem;color:#555;margin-top:4px}
+.tpl-creative .tpl-main .tpl-tags{display:flex;flex-wrap:wrap;gap:6px}
+.tpl-creative .tpl-main .tpl-tag{background:#f0e6ff;color:#667eea;padding:3px 12px;border-radius:12px;font-size:0.82rem}
+
+/* === Template 5: Bilingual (中英双语) === */
+.tpl-bilingual{display:flex;gap:24px;padding:36px;font-family:'Microsoft YaHei','PingFang SC',sans-serif}
+.tpl-bilingual .tpl-col{flex:1}
+.tpl-bilingual .tpl-divider{width:1px;background:linear-gradient(180deg,transparent,#ccc,transparent)}
+.tpl-bilingual h1{font-size:1.5rem;color:#1a1a1a;margin-bottom:2px}
+.tpl-bilingual .tpl-subtitle{font-size:0.9rem;color:#888;margin-bottom:18px}
+.tpl-bilingual .tpl-en{font-size:0.85rem;color:#aaa;font-style:italic;margin-bottom:6px}
+.tpl-bilingual .tpl-section{margin-bottom:16px}
+.tpl-bilingual .tpl-section h3{font-size:0.95rem;color:#333;border-bottom:1px solid #ddd;padding-bottom:3px;margin-bottom:8px}
+.tpl-bilingual .tpl-item{margin-bottom:8px;font-size:0.88rem}
+.tpl-bilingual .tpl-item-header{font-weight:500}
+.tpl-bilingual .tpl-item-sub{color:#999;font-size:0.8rem}
+.tpl-bilingual .tpl-tags{display:flex;flex-wrap:wrap;gap:4px}
+.tpl-bilingual .tpl-tag{background:#f5f5f5;padding:2px 8px;border-radius:3px;font-size:0.78rem;color:#555}
+
+/* Placeholder */
+.placeholder{color:#aaa;font-style:italic;font-size:0.9rem}
+
+/* Toast */
+.toast{position:fixed;bottom:24px;right:24px;background:var(--gold);color:#fff;padding:12px 24px;border-radius:8px;font-weight:600;z-index:999;animation:toastIn .3s,toastOut .3s 2s forwards;box-shadow:0 4px 12px rgba(0,0,0,.3)}
+@keyframes toastIn{from{opacity:0;transform:translateY(20px)}to{opacity:1;transform:translateY(0)}}
+@keyframes toastOut{from{opacity:1}to{opacity:0;transform:translateY(20px)}}
+
+/* Print */
+@media print{
+  body{background:#fff!important}
+  .sidebar,.toolbar,.preview-header{display:none!important}
+  .main{overflow:visible!important}
+  .preview{padding:0!important;overflow:visible!important;background:#fff!important}
+  .preview-card{box-shadow:none!important;border-radius:0!important;max-width:100%!important;page-break-after:avoid}
+  .tpl-creative{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+}
+@page{size:A4;margin:12mm}
+</style>
+</head>
+<body>
+<div class="app">
+<!-- Sidebar -->
+<aside class="sidebar" id="sidebar">
+  <div class="sidebar-title">📄 智能简历</div>
+  <div class="sidebar-inner" id="sidebarForm">
+    <!-- Personal Info -->
+    <div class="section-box">
+      <div class="section-header"><span class="label">👤 基本信息</span></div>
+      <div class="input-row"><input class="input" id="f_name" placeholder="姓名" onchange="updateField('personal','name',this.value)"></div>
+      <div class="input-row"><input class="input" id="f_title" placeholder="目标职位" onchange="updateField('personal','title',this.value)"></div>
+      <div class="input-row">
+        <input class="input" id="f_email" placeholder="邮箱" onchange="updateField('personal','email',this.value)">
+        <input class="input" id="f_phone" placeholder="电话" onchange="updateField('personal','phone',this.value)">
+      </div>
+      <div style="display:flex;gap:6px;align-items:flex-start">
+        <textarea class="textarea" id="f_summary" placeholder="个人简介" onchange="updateField('personal','summary',this.value)" style="min-height:60px"></textarea>
+        <button class="btn-polish" onclick="polishField('personal','summary','f_summary')" title="AI润色">✨</button>
+      </div>
+    </div>
+
+    <!-- Education -->
+    <div class="section-box">
+      <div class="section-header">
+        <span class="label">🎓 教育背景</span>
+        <button class="btn btn-sm btn-outline" onclick="addEntry('education')">+ 添加</button>
+      </div>
+      <div id="edu-entries"></div>
+    </div>
+
+    <!-- Experience -->
+    <div class="section-box">
+      <div class="section-header">
+        <span class="label">💼 工作经历</span>
+        <button class="btn btn-sm btn-outline" onclick="addEntry('experience')">+ 添加</button>
+      </div>
+      <div id="exp-entries"></div>
+    </div>
+
+    <!-- Skills -->
+    <div class="section-box">
+      <div class="section-header"><span class="label">🛠 技能标签</span></div>
+      <input class="input" id="f_skill_input" placeholder="输入技能后按回车添加" onkeydown="handleSkillKey(event)">
+      <div class="tags-wrap" id="skill-tags"></div>
+    </div>
+
+    <!-- Projects -->
+    <div class="section-box">
+      <div class="section-header">
+        <span class="label">📁 项目经历</span>
+        <button class="btn btn-sm btn-outline" onclick="addEntry('projects')">+ 添加</button>
+      </div>
+      <div id="proj-entries"></div>
+    </div>
+  </div>
+</aside>
+
+<!-- Main preview -->
+<main class="main">
+  <div class="preview-header">
+    <span style="color:var(--muted);font-weight:600;margin-right:8px">📋 模板:</span>
+    <div class="tabs" id="templateTabs">
+      <button class="tab-btn active" data-tpl="standard">经典标准</button>
+      <button class="tab-btn" data-tpl="tech">科技极客</button>
+      <button class="tab-btn" data-tpl="minimal">简约现代</button>
+      <button class="tab-btn" data-tpl="creative">创意设计</button>
+      <button class="tab-btn" data-tpl="bilingual">中英双语</button>
+    </div>
+    <span style="color:var(--muted);font-weight:600;margin:0 8px 0 20px">✨ 润色:</span>
+    <select id="polishStyleSelect" class="select" style="width:auto;padding:6px 10px;font-size:0.82rem" onchange="onPolishStyleChange()">
+      <option value="professional">专业增强</option>
+      <option value="concise">简洁精炼</option>
+      <option value="creative">创意吸睛</option>
+      <option value="bilingual">中英双语</option>
+    </select>
+  </div>
+  <div class="preview" id="previewContainer">
+    <div class="preview-card" id="previewCard"></div>
+  </div>
+</main>
+</div>
+
+<!-- Toolbar -->
+<footer class="toolbar">
+  <button class="btn btn-accent" onclick="exportPDF()">🖨️ 导出 PDF</button>
+  <button class="btn btn-accent" onclick="exportHTML()">🌐 导出 HTML</button>
+  <button class="btn btn-outline" onclick="resetData()">🗑️ 清空</button>
+</footer>
+
+<script>
+// ============ DATA MODEL ============
+const DEFAULT_DATA = {
+  personal: { name: '张三', title: '高级前端工程师', email: 'zhangsan@example.com', phone: '138-0000-0000', summary: '拥有5年前端开发经验，精通React/Vue技术栈。' },
+  education: [
+    { school: '清华大学', degree: '硕士', field: '计算机科学', start: '2016', end: '2019', description: '研究方向：人机交互' }
+  ],
+  experience: [
+    { company: 'ABC科技有限公司', title: '前端开发工程师', start: '2019', end: '2022', description: '负责公司核心产品的前端架构设计与开发。' },
+    { company: 'XYZ互联网公司', title: '高级前端工程师', start: '2022', end: '至今', description: '带领5人前端团队，主导微前端架构落地。' }
+  ],
+  skills: ['JavaScript', 'TypeScript', 'React', 'Vue.js', 'Node.js', 'CSS3', 'Webpack', 'Git'],
+  projects: [
+    { name: '企业级中后台系统', description: '基于React+Ant Design的大型管理系统', url: 'https://github.com/example/project' }
+  ]
+};
+
+let resumeData = JSON.parse(JSON.stringify(DEFAULT_DATA));
+let selectedTemplate = 'standard';
+let polishStyle = 'professional';
+let pendingRender = null;
+
+// ============ LOCAL STORAGE ============
+function saveData() {
+  localStorage.setItem('resume-builder-data', JSON.stringify(resumeData));
+  localStorage.setItem('resume-builder-template', selectedTemplate);
+  localStorage.setItem('resume-builder-polish', polishStyle);
+}
+function loadData() {
+  try {
+    const d = localStorage.getItem('resume-builder-data');
+    if (d) resumeData = JSON.parse(d);
+    const t = localStorage.getItem('resume-builder-template');
+    if (t && ['standard','tech','minimal','creative','bilingual'].includes(t)) selectedTemplate = t;
+    const p = localStorage.getItem('resume-builder-polish');
+    if (p && ['professional','concise','creative','bilingual'].includes(p)) polishStyle = p;
+  } catch(e) { console.warn('Failed to load saved data'); }
+}
+window.addEventListener('beforeunload', saveData);
+window.addEventListener('unload', saveData);
+
+// ============ TOAST ============
+function showToast(msg) {
+  const t = document.createElement('div'); t.className = 'toast'; t.textContent = msg;
+  document.body.appendChild(t);
+  setTimeout(() => t.remove(), 2500);
+}
+
+// ============ UPDATE FIELD ============
+function updateField(section, key, value) {
+  resumeData[section][key] = value;
+  scheduleRender();
+  scheduleSave();
+}
+function updateEntry(section, idx, key, value) {
+  resumeData[section][idx][key] = value;
+  scheduleRender();
+  scheduleSave();
+}
+function scheduleRender() {
+  if (pendingRender) return;
+  pendingRender = requestAnimationFrame(() => { pendingRender = null; renderPreview(); });
+}
+let saveTimeout;
+function scheduleSave() {
+  clearTimeout(saveTimeout);
+  saveTimeout = setTimeout(saveData, 500);
+}
+
+// ============ SKILLS ============
+function handleSkillKey(e) {
+  if (e.key === 'Enter') {
+    e.preventDefault();
+    const inp = document.getElementById('f_skill_input');
+    const val = inp.value.trim();
+    if (val && !resumeData.skills.includes(val)) {
+      resumeData.skills.push(val);
+      inp.value = '';
+      renderSkills();
+      scheduleRender();
+      scheduleSave();
+    }
+  }
+}
+function removeSkill(idx) {
+  resumeData.skills.splice(idx, 1);
+  renderSkills();
+  scheduleRender();
+  scheduleSave();
+}
+function renderSkills() {
+  const wrap = document.getElementById('skill-tags');
+  wrap.innerHTML = resumeData.skills.map((s, i) =>
+    `<span class="tag">${escHtml(s)}<span class="tag-x" onclick="removeSkill(${i})">×</span></span>`
+  ).join('');
+}
+
+// ============ EDUCATION / EXPERIENCE / PROJECTS ============
+function addEntry(type) {
+  const defaults = {
+    education: { school: '', degree: '', field: '', start: '', end: '', description: '' },
+    experience: { company: '', title: '', start: '', end: '', description: '' },
+    projects: { name: '', description: '', url: '' }
+  };
+  resumeData[type].push(JSON.parse(JSON.stringify(defaults[type])));
+  renderEntries(type);
+  scheduleRender();
+  scheduleSave();
+}
+function removeEntry(type, idx) {
+  resumeData[type].splice(idx, 1);
+  renderEntries(type);
+  scheduleRender();
+  scheduleSave();
+}
+function renderEntries(type) {
+  const container = document.getElementById(
+    type === 'education' ? 'edu-entries' : type === 'experience' ? 'exp-entries' : 'proj-entries'
+  );
+  if (!resumeData[type].length) {
+    container.innerHTML = '<div class="placeholder" style="font-size:0.8rem;padding:6px 0">暂无条目，点击上方"+ 添加"</div>';
+    return;
+  }
+  container.innerHTML = resumeData[type].map((entry, i) => {
+    let fields = '';
+    if (type === 'education') {
+      fields = `
+        <div class="input-row"><input class="input" value="${escAttr(entry.school)}" placeholder="学校" onchange="updateEntry('education',${i},'school',this.value)"><input class="input" value="${escAttr(entry.degree)}" placeholder="学位" onchange="updateEntry('education',${i},'degree',this.value)"></div>
+        <div class="input-row"><input class="input" value="${escAttr(entry.field)}" placeholder="专业" onchange="updateEntry('education',${i},'field',this.value)"><input class="input" value="${escAttr(entry.start)}" placeholder="开始" style="max-width:70px" onchange="updateEntry('education',${i},'start',this.value)"><input class="input" value="${escAttr(entry.end)}" placeholder="结束" style="max-width:70px" onchange="updateEntry('education',${i},'end',this.value)"></div>
+        <div style="display:flex;gap:6px"><textarea class="textarea" style="min-height:50px" placeholder="描述" onchange="updateEntry('education',${i},'description',this.value)">${escHtml(entry.description)}</textarea><button class="btn-polish" onclick="polishEntry('education',${i},'description')">✨</button></div>
+      `;
+    } else if (type === 'experience') {
+      fields = `
+        <div class="input-row"><input class="input" value="${escAttr(entry.company)}" placeholder="公司" onchange="updateEntry('experience',${i},'company',this.value)"><input class="input" value="${escAttr(entry.title)}" placeholder="职位" onchange="updateEntry('experience',${i},'title',this.value)"></div>
+        <div class="input-row"><input class="input" value="${escAttr(entry.start)}" placeholder="开始" style="max-width:70px" onchange="updateEntry('experience',${i},'start',this.value)"><input class="input" value="${escAttr(entry.end)}" placeholder="结束" style="max-width:70px" onchange="updateEntry('experience',${i},'end',this.value)"></div>
+        <div style="display:flex;gap:6px"><textarea class="textarea" style="min-height:50px" placeholder="工作描述" onchange="updateEntry('experience',${i},'description',this.value)">${escHtml(entry.description)}</textarea><button class="btn-polish" onclick="polishEntry('experience',${i},'description')">✨</button></div>
+      `;
+    } else {
+      fields = `
+        <div class="input-row"><input class="input" value="${escAttr(entry.name)}" placeholder="项目名称" onchange="updateEntry('projects',${i},'name',this.value)"><input class="input" value="${escAttr(entry.url||'')}" placeholder="链接(可选)" onchange="updateEntry('projects',${i},'url',this.value)"></div>
+        <div style="display:flex;gap:6px"><textarea class="textarea" style="min-height:50px" placeholder="项目描述" onchange="updateEntry('projects',${i},'description',this.value)">${escHtml(entry.description)}</textarea><button class="btn-polish" onclick="polishEntry('projects',${i},'description')">✨</button></div>
+      `;
+    }
+    return `<div class="entry-card">${fields}<button class="btn-danger remove-entry" onclick="removeEntry('${type}',${i})">× 删除</button></div>`;
+  }).join('');
+}
+
+// ============ POLISH API ============
+async function polishField(section, key, inputId) {
+  const text = resumeData[section][key];
+  if (!text || !text.trim()) return showToast('请先输入文本');
+  try {
+    const resp = await fetch('/polish', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ text, style: polishStyle }) });
+    const data = await resp.json();
+    resumeData[section][key] = data.polished;
+    document.getElementById(inputId).value = data.polished;
+    scheduleRender(); scheduleSave();
+    showToast('✨ 润色完成');
+  } catch(e) { showToast('润色失败，请检查服务器'); }
+}
+async function polishEntry(type, idx, key) {
+  const text = resumeData[type][idx][key];
+  if (!text || !text.trim()) return showToast('请先输入文本');
+  try {
+    const resp = await fetch('/polish', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ text, style: polishStyle }) });
+    const data = await resp.json();
+    resumeData[type][idx][key] = data.polished;
+    renderEntries(type);
+    scheduleRender(); scheduleSave();
+    showToast('✨ 润色完成');
+  } catch(e) { showToast('润色失败，请检查服务器'); }
+}
+
+// ============ PREVIEW RENDERING ============
+function renderPreview() {
+  const card = document.getElementById('previewCard');
+  card.classList.add('fade-out');
+  setTimeout(() => {
+    card.className = 'preview-card';
+    switch (selectedTemplate) {
+      case 'standard': card.innerHTML = renderStandard(); break;
+      case 'tech': card.innerHTML = renderTech(); break;
+      case 'minimal': card.innerHTML = renderMinimal(); break;
+      case 'creative': card.innerHTML = renderCreative(); break;
+      case 'bilingual': card.innerHTML = renderBilingual(); break;
+    }
+    card.classList.add('fade-in');
+  }, 150);
+}
+
+function fmtDateRange(start, end) {
+  if (!start && !end) return '';
+  return `${start || '?'} - ${end || '至今'}`;
+}
+
+function renderStandard() {
+  const p = resumeData.personal;
+  let eduHtml = resumeData.education.map(e => `
+    <div class="tpl-item">
+      <div class="tpl-item-header"><span>${escHtml(e.school)}</span><span>${fmtDateRange(e.start,e.end)}</span></div>
+      <div class="tpl-item-sub">${escHtml(e.degree)} · ${escHtml(e.field)}</div>
+      ${e.description ? `<p>${escHtml(e.description)}</p>` : ''}
+    </div>`).join('');
+  let expHtml = resumeData.experience.map(e => `
+    <div class="tpl-item">
+      <div class="tpl-item-header"><span>${escHtml(e.company)}</span><span>${fmtDateRange(e.start,e.end)}</span></div>
+      <div class="tpl-item-sub">${escHtml(e.title)}</div>
+      ${e.description ? `<p>${escHtml(e.description)}</p>` : ''}
+    </div>`).join('');
+  let projHtml = resumeData.projects.map(e => `
+    <div class="tpl-item">
+      <div class="tpl-item-header">${escHtml(e.name)}${e.url ? ` <a href="${escAttr(e.url)}" style="font-size:0.8rem;font-weight:400">🔗</a>` : ''}</div>
+      ${e.description ? `<p>${escHtml(e.description)}</p>` : ''}
+    </div>`).join('');
+  return `
+    <div class="tpl-standard">
+      <div class="tpl-main">
+        <h1>${escHtml(p.name) || '你的姓名'}</h1>
+        <div class="tpl-subtitle">${escHtml(p.title) || '目标职位'}</div>
+        ${p.summary ? `<p style="color:#444;font-size:0.9rem;margin-bottom:20px">${escHtml(p.summary)}</p>` : ''}
+        ${expHtml ? `<div class="tpl-section"><h3>工作经历</h3>${expHtml}</div>` : ''}
+        ${eduHtml ? `<div class="tpl-section"><h3>教育背景</h3>${eduHtml}</div>` : ''}
+        ${projHtml ? `<div class="tpl-section"><h3>项目经历</h3>${projHtml}</div>` : ''}
+      </div>
+      <div class="tpl-side">
+        <div class="tpl-contact">
+          ${p.email ? `<div>📧 ${escHtml(p.email)}</div>` : ''}
+          ${p.phone ? `<div>📱 ${escHtml(p.phone)}</div>` : ''}
+        </div>
+        ${resumeData.skills.length ? `<div class="tpl-section"><h3>技能</h3><div class="tpl-tags">${resumeData.skills.map(s=>`<span class="tpl-tag">${escHtml(s)}</span>`).join('')}</div></div>` : ''}
+      </div>
+    </div>`;
+}
+
+function renderTech() {
+  const p = resumeData.personal;
+  let eduHtml = resumeData.education.map(e => `
+    <div class="tpl-item">
+      <div class="tpl-item-header">${escHtml(e.school)} — ${escHtml(e.degree)} ${escHtml(e.field)}</div>
+      <div class="tpl-item-sub">${fmtDateRange(e.start,e.end)}</div>
+      ${e.description ? `<p>${escHtml(e.description)}</p>` : ''}
+    </div>`).join('');
+  let expHtml = resumeData.experience.map(e => `
+    <div class="tpl-item">
+      <div class="tpl-item-header">${escHtml(e.company)} | ${escHtml(e.title)}</div>
+      <div class="tpl-item-sub">${fmtDateRange(e.start,e.end)}</div>
+      ${e.description ? `<p>${escHtml(e.description)}</p>` : ''}
+    </div>`).join('');
+  let projHtml = resumeData.projects.map(e => `
+    <div class="tpl-item">
+      <div class="tpl-item-header">${escHtml(e.name)}</div>
+      ${e.description ? `<p>${escHtml(e.description)}</p>` : ''}
+    </div>`).join('');
+  return `
+    <div class="tpl-tech">
+      <h1>${escHtml(p.name) || 'Unknown'}</h1>
+      <div class="tpl-subtitle">${escHtml(p.title) || 'Position'}</div>
+      <div class="tpl-contact">📧 ${escHtml(p.email)} | 📱 ${escHtml(p.phone)}</div>
+      ${p.summary ? `<p class="tpl-summary">${escHtml(p.summary)}</p>` : ''}
+      ${expHtml ? `<div class="tpl-section"><h3>Experience</h3>${expHtml}</div>` : ''}
+      ${eduHtml ? `<div class="tpl-section"><h3>Education</h3>${eduHtml}</div>` : ''}
+      ${projHtml ? `<div class="tpl-section"><h3>Projects</h3>${projHtml}</div>` : ''}
+      ${resumeData.skills.length ? `<div class="tpl-section"><h3>Skills</h3><div class="tpl-tags">${resumeData.skills.map(s=>`<span class="tpl-tag">${escHtml(s)}</span>`).join('')}</div></div>` : ''}
+    </div>`;
+}
+
+function renderMinimal() {
+  const p = resumeData.personal;
+  let eduHtml = resumeData.education.map(e => `
+    <div class="tpl-item">
+      <div class="tpl-item-header"><span>${escHtml(e.school)}</span><span>${fmtDateRange(e.start,e.end)}</span></div>
+      <div class="tpl-item-sub">${escHtml(e.degree)} · ${escHtml(e.field)}</div>
+      ${e.description ? `<p>${escHtml(e.description)}</p>` : ''}
+    </div>`).join('');
+  let expHtml = resumeData.experience.map(e => `
+    <div class="tpl-item">
+      <div class="tpl-item-header"><span>${escHtml(e.company)} — ${escHtml(e.title)}</span><span>${fmtDateRange(e.start,e.end)}</span></div>
+      ${e.description ? `<p>${escHtml(e.description)}</p>` : ''}
+    </div>`).join('');
+  let projHtml = resumeData.projects.map(e => `
+    <div class="tpl-item">
+      <div class="tpl-item-header">${escHtml(e.name)}</div>
+      ${e.description ? `<p>${escHtml(e.description)}</p>` : ''}
+    </div>`).join('');
+  return `
+    <div class="tpl-minimal">
+      <h1>${escHtml(p.name) || '姓名'}</h1>
+      <div class="tpl-subtitle">${escHtml(p.title) || '职位'}</div>
+      <div class="tpl-contact">${escHtml(p.email)}${p.email&&p.phone?' · ':''}${escHtml(p.phone)}</div>
+      ${p.summary ? `<p style="color:#666;font-size:0.95rem;line-height:1.7;margin-bottom:32px">${escHtml(p.summary)}</p>` : ''}
+      ${expHtml ? `<div class="tpl-section"><h3>经历</h3>${expHtml}</div>` : ''}
+      ${eduHtml ? `<div class="tpl-section"><h3>教育</h3>${eduHtml}</div>` : ''}
+      ${projHtml ? `<div class="tpl-section"><h3>项目</h3>${projHtml}</div>` : ''}
+      ${resumeData.skills.length ? `<div class="tpl-section"><h3>技能</h3><div class="tpl-tags">${resumeData.skills.map(s=>`<span class="tpl-tag">${escHtml(s)}</span>`).join(' · ')}</div></div>` : ''}
+    </div>`;
+}
+
+function renderCreative() {
+  const p = resumeData.personal;
+  const initials = (p.name || '?').charAt(0);
+  let eduHtml = resumeData.education.map(e => `
+    <div class="tpl-item">
+      <div class="tpl-item-header"><span>${escHtml(e.school)}</span><span>${fmtDateRange(e.start,e.end)}</span></div>
+      <div class="tpl-item-sub">${escHtml(e.degree)} · ${escHtml(e.field)}</div>
+      ${e.description ? `<p>${escHtml(e.description)}</p>` : ''}
+    </div>`).join('');
+  let expHtml = resumeData.experience.map(e => `
+    <div class="tpl-item">
+      <div class="tpl-item-header"><span>${escHtml(e.company)} — ${escHtml(e.title)}</span><span>${fmtDateRange(e.start,e.end)}</span></div>
+      ${e.description ? `<p>${escHtml(e.description)}</p>` : ''}
+    </div>`).join('');
+  let projHtml = resumeData.projects.map(e => `
+    <div class="tpl-item">
+      <div class="tpl-item-header">${escHtml(e.name)}</div>
+      ${e.description ? `<p>${escHtml(e.description)}</p>` : ''}
+    </div>`).join('');
+  return `
+    <div class="tpl-creative">
+      <div class="tpl-sidebar">
+        <div class="tpl-avatar">${escHtml(initials)}</div>
+        ${p.email||p.phone ? `<div><h3>联系方式</h3><div class="tpl-contact">${p.email ? '📧 '+escHtml(p.email)+'<br>' : ''}${p.phone ? '📱 '+escHtml(p.phone) : ''}</div></div>` : ''}
+        ${resumeData.skills.length ? `<div style="width:100%"><h3>技能</h3><div style="display:flex;flex-wrap:wrap;gap:4px">${resumeData.skills.map(s=>`<span class="tpl-tag">${escHtml(s)}</span>`).join('')}</div></div>` : ''}
+      </div>
+      <div class="tpl-main">
+        <h1>${escHtml(p.name) || '姓名'}</h1>
+        <div class="tpl-subtitle">${escHtml(p.title) || '职位'}</div>
+        ${p.summary ? `<p style="color:#555;line-height:1.7;margin-bottom:24px">${escHtml(p.summary)}</p>` : ''}
+        ${expHtml ? `<div class="tpl-section"><h3>💼 工作经历</h3>${expHtml}</div>` : ''}
+        ${eduHtml ? `<div class="tpl-section"><h3>🎓 教育背景</h3>${eduHtml}</div>` : ''}
+        ${projHtml ? `<div class="tpl-section"><h3>📁 项目经历</h3>${projHtml}</div>` : ''}
+      </div>
+    </div>`;
+}
+
+function renderBilingual() {
+  const p = resumeData.personal;
+  // Simple English fallback for demo purposes
+  const enName = p.name || 'Name';
+  const enTitle = p.title || 'Title';
+  let eduHtml = resumeData.education.map(e => `
+    <div class="tpl-item">
+      <div class="tpl-item-header">${escHtml(e.school)}</div>
+      <div class="tpl-item-sub">${escHtml(e.degree)} · ${escHtml(e.field)} | ${fmtDateRange(e.start,e.end)}</div>
+      ${e.description ? `<p>${escHtml(e.description)}</p>` : ''}
+    </div>`).join('');
+  let expHtml = resumeData.experience.map(e => `
+    <div class="tpl-item">
+      <div class="tpl-item-header">${escHtml(e.company)} — ${escHtml(e.title)}</div>
+      <div class="tpl-item-sub">${fmtDateRange(e.start,e.end)}</div>
+      ${e.description ? `<p>${escHtml(e.description)}</p>` : ''}
+    </div>`).join('');
+  return `
+    <div class="tpl-bilingual">
+      <div class="tpl-col">
+        <h1>${escHtml(p.name) || '姓名'}</h1>
+        <div class="tpl-subtitle">${escHtml(p.title) || '职位'}</div>
+        <div class="tpl-contact">📧 ${escHtml(p.email)} | 📱 ${escHtml(p.phone)}</div>
+        ${p.summary ? `<p style="font-size:0.9rem;color:#555;margin-bottom:18px">${escHtml(p.summary)}</p>` : ''}
+        ${expHtml ? `<div class="tpl-section"><h3>工作经历</h3>${expHtml}</div>` : ''}
+        ${eduHtml ? `<div class="tpl-section"><h3>教育背景</h3>${eduHtml}</div>` : ''}
+        ${resumeData.skills.length ? `<div class="tpl-section"><h3>技能</h3><div class="tpl-tags">${resumeData.skills.map(s=>`<span class="tpl-tag">${escHtml(s)}</span>`).join('')}</div></div>` : ''}
+      </div>
+      <div class="tpl-divider"></div>
+      <div class="tpl-col">
+        <h1>${escHtml(enName)}</h1>
+        <div class="tpl-subtitle">${escHtml(enTitle)}</div>
+        <div class="tpl-en">Bilingual Resume</div>
+        ${p.summary ? `<p style="font-size:0.85rem;color:#aaa;margin-bottom:18px;font-style:italic">[English summary placeholder]</p>` : ''}
+        ${expHtml ? `<div class="tpl-section"><h3>Experience</h3>${expHtml}</div>` : ''}
+        ${eduHtml ? `<div class="tpl-section"><h3>Education</h3>${eduHtml}</div>` : ''}
+        ${resumeData.skills.length ? `<div class="tpl-section"><h3>Skills</h3><div class="tpl-tags">${resumeData.skills.map(s=>`<span class="tpl-tag">${escHtml(s)}</span>`).join('')}</div></div>` : ''}
+      </div>
+    </div>`;
+}
+
+// ============ EXPORT ============
+function getFileName(ext) {
+  const tplNames = { standard:'经典标准', tech:'科技极客', minimal:'简约现代', creative:'创意设计', bilingual:'中英双语' };
+  const name = (resumeData.personal.name || '未命名').replace(/[\\/:*?"<>|]/g,'_');
+  return `简历_${tplNames[selectedTemplate]}_${name}.${ext}`;
+}
+
+function exportPDF() {
+  const origTitle = document.title;
+  document.title = getFileName('pdf').replace('.pdf','');
+  window.print();
+  document.title = origTitle;
+}
+
+function exportHTML() {
+  const card = document.getElementById('previewCard');
+  // Get template CSS
+  const tplStyles = {
+    standard: '.tpl-standard{display:flex;gap:32px;padding:40px;font-family:Georgia,serif;max-width:900px;margin:0 auto}.tpl-standard .tpl-main{flex:1.8}.tpl-standard .tpl-side{flex:1;border-left:2px solid #333;padding-left:24px}.tpl-standard h1{font-size:2rem;color:#1a1a1a;margin-bottom:2px}.tpl-standard .tpl-subtitle{font-size:1rem;color:#555;margin-bottom:24px}.tpl-standard .tpl-section{margin-bottom:20px}.tpl-standard .tpl-section h3{font-size:1rem;color:#1a1a1a;border-bottom:2px solid #333;padding-bottom:4px;margin-bottom:10px;text-transform:uppercase;letter-spacing:1px}.tpl-standard .tpl-item{margin-bottom:10px}.tpl-standard .tpl-item-header{display:flex;justify-content:space-between;font-weight:600}.tpl-standard .tpl-item-sub{color:#555;font-size:.9rem}.tpl-standard .tpl-item p{font-size:.9rem;color:#444;margin-top:4px}.tpl-standard .tpl-contact{font-size:.88rem;color:#555;line-height:1.8}.tpl-standard .tpl-tag{background:#eee;padding:3px 10px;border-radius:3px;font-size:.82rem;color:#333;display:inline-block;margin:2px}',
+    tech: '.tpl-tech{background:#0d1117;color:#c9d1d9;padding:40px;font-family:"Courier New",monospace;border:1px solid #30363d;border-radius:8px;max-width:900px;margin:0 auto}.tpl-tech h1{font-size:1.8rem;color:#00ff41}.tpl-tech h1::before{content:"> ";color:#58a6ff}.tpl-tech .tpl-subtitle{color:#58a6ff;font-size:.95rem;margin-bottom:20px}.tpl-tech .tpl-subtitle::before{content:"$ title: ";color:#8b949e}.tpl-tech .tpl-section{margin-bottom:20px}.tpl-tech .tpl-section h3{color:#00ff41;font-size:1rem;margin-bottom:10px}.tpl-tech .tpl-section h3::before{content:"## ";color:#8b949e}.tpl-tech .tpl-item{margin-bottom:10px;padding-left:16px;border-left:2px solid #30363d}.tpl-tech .tpl-item-header{color:#58a6ff;font-weight:600}.tpl-tech .tpl-item-sub{color:#8b949e;font-size:.85rem}.tpl-tech .tpl-item p{color:#c9d1d9;font-size:.88rem;margin-top:4px}.tpl-tech .tpl-contact{color:#8b949e;font-size:.85rem}.tpl-tech .tpl-tag{background:rgba(0,255,65,.1);color:#00ff41;border:1px solid #00ff41;padding:2px 10px;border-radius:3px;font-size:.8rem;font-family:"Courier New",monospace;display:inline-block;margin:2px}.tpl-tech .tpl-summary{color:#8b949e;font-style:italic;margin-bottom:16px}.tpl-tech .tpl-summary::before{content:"/* "}.tpl-tech .tpl-summary::after{content:" */"}',
+    minimal: '.tpl-minimal{padding:60px;font-family:"Helvetica Neue",Arial,sans-serif;max-width:900px;margin:0 auto}.tpl-minimal h1{font-size:2.2rem;font-weight:300;letter-spacing:3px;color:#111;margin-bottom:4px}.tpl-minimal .tpl-subtitle{font-size:.95rem;color:#999;margin-bottom:40px;font-weight:300;letter-spacing:1px}.tpl-minimal .tpl-section{margin-bottom:32px}.tpl-minimal .tpl-section h3{font-size:.78rem;color:#999;text-transform:uppercase;letter-spacing:3px;margin-bottom:16px;font-weight:400}.tpl-minimal .tpl-item{margin-bottom:16px;padding-bottom:16px;border-bottom:1px solid #eee}.tpl-minimal .tpl-item:last-child{border-bottom:none}.tpl-minimal .tpl-item-header{font-weight:500;color:#222;display:flex;justify-content:space-between}.tpl-minimal .tpl-item-sub{color:#aaa;font-size:.85rem}.tpl-minimal .tpl-item p{color:#666;font-size:.9rem;line-height:1.6;margin-top:6px}.tpl-minimal .tpl-contact{font-size:.85rem;color:#aaa;margin-bottom:40px}.tpl-minimal .tpl-tag{font-size:.85rem;color:#666;display:inline-block}',
+    creative: '.tpl-creative{display:flex;max-width:900px;margin:0 auto;border-radius:12px;overflow:hidden;min-height:700px}.tpl-creative .tpl-sidebar{flex:0 0 220px;background:linear-gradient(180deg,#667eea,#764ba2);color:#fff;padding:40px 24px;display:flex;flex-direction:column;align-items:center;gap:20px}.tpl-creative .tpl-avatar{width:100px;height:100px;border-radius:50%;background:rgba(255,255,255,.2);display:flex;align-items:center;justify-content:center;font-size:2.5rem;font-weight:700;color:#fff;border:3px solid rgba(255,255,255,.5)}.tpl-creative .tpl-sidebar h3{color:rgba(255,255,255,.9);font-size:.8rem;text-transform:uppercase;letter-spacing:2px;margin-bottom:8px;border-bottom:1px solid rgba(255,255,255,.3);padding-bottom:4px;width:100%}.tpl-creative .tpl-sidebar .tpl-contact{font-size:.82rem;line-height:2;width:100%}.tpl-creative .tpl-sidebar .tpl-tag{background:rgba(255,255,255,.15);padding:3px 10px;border-radius:12px;font-size:.78rem;margin:2px;display:inline-block}.tpl-creative .tpl-main{flex:1;padding:40px;background:#fff;color:#333}.tpl-creative .tpl-main h1{font-size:1.8rem;color:#667eea;margin-bottom:2px}.tpl-creative .tpl-main .tpl-subtitle{color:#764ba2;font-weight:500;margin-bottom:24px}.tpl-creative .tpl-main .tpl-section{margin-bottom:20px}.tpl-creative .tpl-main .tpl-section h3{color:#667eea;font-size:1rem;padding-bottom:4px;margin-bottom:10px;border-bottom:2px solid #667eea}.tpl-creative .tpl-main .tpl-item{margin-bottom:10px}.tpl-creative .tpl-main .tpl-item-header{font-weight:600;display:flex;justify-content:space-between}.tpl-creative .tpl-main .tpl-item-sub{color:#888;font-size:.85rem}.tpl-creative .tpl-main .tpl-item p{font-size:.9rem;color:#555;margin-top:4px}.tpl-creative .tpl-main .tpl-tag{background:#f0e6ff;color:#667eea;padding:3px 12px;border-radius:12px;font-size:.82rem;display:inline-block;margin:2px}',
+    bilingual: '.tpl-bilingual{display:flex;gap:24px;padding:36px;font-family:"Microsoft YaHei","PingFang SC",sans-serif;max-width:900px;margin:0 auto}.tpl-bilingual .tpl-col{flex:1}.tpl-bilingual .tpl-divider{width:1px;background:linear-gradient(180deg,transparent,#ccc,transparent)}.tpl-bilingual h1{font-size:1.5rem;color:#1a1a1a;margin-bottom:2px}.tpl-bilingual .tpl-subtitle{font-size:.9rem;color:#888;margin-bottom:18px}.tpl-bilingual .tpl-en{font-size:.85rem;color:#aaa;font-style:italic;margin-bottom:6px}.tpl-bilingual .tpl-section{margin-bottom:16px}.tpl-bilingual .tpl-section h3{font-size:.95rem;color:#333;border-bottom:1px solid #ddd;padding-bottom:3px;margin-bottom:8px}.tpl-bilingual .tpl-item{margin-bottom:8px;font-size:.88rem}.tpl-bilingual .tpl-item-header{font-weight:500}.tpl-bilingual .tpl-item-sub{color:#999;font-size:.8rem}.tpl-bilingual .tpl-tag{background:#f5f5f5;padding:2px 8px;border-radius:3px;font-size:.78rem;color:#555;display:inline-block;margin:2px}'
+  };
+  const css = tplStyles[selectedTemplate] || '';
+  const html = `<!DOCTYPE html>
+<html lang="zh-CN">
+<head><meta charset="UTF-8"><title>${escHtml((resumeData.personal.name||'简历'))} - 简历</title>
+<style>*{margin:0;padding:0;box-sizing:border-box}body{font-family:system-ui,sans-serif;background:#fff;padding:20px}${css}@media print{@page{size:A4;margin:12mm}}.tpl-creative{-webkit-print-color-adjust:exact;print-color-adjust:exact}</style>
+</head><body>${card.innerHTML}</body></html>`;
+  const blob = new Blob([html], { type: 'text/html;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = getFileName('html'); a.click();
+  URL.revokeObjectURL(url);
+  showToast('🌐 HTML 文件已下载');
+}
+
+// ============ RESET ============
+function resetData() {
+  if (!confirm('确定要清空所有数据吗？此操作不可撤销。')) return;
+  resumeData = JSON.parse(JSON.stringify(DEFAULT_DATA));
+  selectedTemplate = 'standard';
+  localStorage.removeItem('resume-builder-data');
+  localStorage.removeItem('resume-builder-template');
+  refreshAllForms();
+  renderPreview();
+  showToast('已重置为默认数据');
+}
+
+// ============ TEMPLATE SWITCHING ============
+document.getElementById('templateTabs').addEventListener('click', function(e) {
+  const btn = e.target.closest('.tab-btn');
+  if (!btn) return;
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  selectedTemplate = btn.dataset.tpl;
+  saveData();
+  renderPreview();
+});
+
+// ============ POLISH STYLE ============
+function onPolishStyleChange() {
+  polishStyle = document.getElementById('polishStyleSelect').value;
+  saveData();
+}
+function initPolishStyle() {
+  const sel = document.getElementById('polishStyleSelect');
+  if (sel) sel.value = polishStyle;
+}
+
+// ============ FORM POPULATION ============
+function refreshAllForms() {
+  // Personal
+  document.getElementById('f_name').value = resumeData.personal.name || '';
+  document.getElementById('f_title').value = resumeData.personal.title || '';
+  document.getElementById('f_email').value = resumeData.personal.email || '';
+  document.getElementById('f_phone').value = resumeData.personal.phone || '';
+  document.getElementById('f_summary').value = resumeData.personal.summary || '';
+  // Entries
+  renderEntries('education');
+  renderEntries('experience');
+  renderEntries('projects');
+  // Skills
+  renderSkills();
+  // Template tabs
+  document.querySelectorAll('.tab-btn').forEach(b => {
+    b.classList.toggle('active', b.dataset.tpl === selectedTemplate);
+  });
+}
+
+// ============ ESCAPE HELPERS ============
+function escHtml(s) { return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+function escAttr(s) { return String(s||'').replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+
+// ============ INIT ============
+function init() {
+  loadData();
+  refreshAllForms();
+  initPolishStyle();
+  renderPreview();
+}
+init();
+</script>
+</body>
+</html>
